@@ -61,6 +61,7 @@ setup.ps1
 setup.sh
 start.ps1
 start.sh
+!backend/start.sh
 
 # ── Microsoft Office Lock Files & Documents ──
 ~$*
