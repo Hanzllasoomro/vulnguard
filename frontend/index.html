@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VulnGuard — Vulnerability Intelligence</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◈</span>
+      <div>
+        <h1>VulnGuard</h1>
+        <p class="tagline">Graph-Based Vulnerability Intelligence &amp; Verified Patch Remediation</p>
+      </div>
+    </div>
+    <div class="health" id="health">
+      <span class="dot" id="healthDot"></span>
+      <span id="healthText">connecting…</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="scan">Scan</button>
+    <button class="tab" data-tab="analytics">Analytics</button>
+    <button class="tab" data-tab="model">Model &amp; Data</button>
+    <button class="tab" data-tab="about">About</button>
+  </nav>
+
+  <main>
+    <!-- ── SCAN ─────────────────────────────────────────────── -->
+    <section id="scan" class="panel active">
+      <div class="scan-grid">
+        <div class="card editor-card">
+          <div class="card-head">
+            <h2>Source code</h2>
+            <div class="controls">
+              <select id="language">
+                <option value="auto">Auto-detect</option>
+                <option value="python">Python</option>
+                <option value="c">C</option>
+                <option value="cpp">C++</option>
+                <option value="java">Java</option>
+              </select>
+              <button id="sampleBtn" class="ghost">Load sample</button>
+              <button id="analyzeBtn" class="primary">Analyze ▸</button>
+            </div>
+          </div>
+          <textarea id="code" spellcheck="false" placeholder="Paste a function or file here…"></textarea>
+          <div class="hint">Tip: paste a whole file — each function is scored individually.</div>
+        </div>
+
+        <div class="card result-card">
+          <div class="card-head"><h2>Result</h2></div>
+          <div id="resultEmpty" class="empty">Run an analysis to see results.</div>
+          <div id="result" class="hidden">
+            <div class="verdict" id="verdict"></div>
+            <div class="score-row">
+              <div class="gauge"><div class="gauge-fill" id="gaugeFill"></div>
+                <span class="gauge-label" id="scoreLabel">0%</span></div>
+              <div class="cwe" id="cweBox"></div>
+            </div>
+            <div class="block" id="signalsBlock">
+              <h3>Signals</h3><ul id="signals"></ul>
+            </div>
+            <div class="block" id="remediationBlock">
+              <h3>Remediation</h3>
+              <div id="remediation"></div>
+            </div>
+            <div class="block" id="matchBlock">
+              <h3>Closest known vulnerability</h3>
+              <div id="match"></div>
+            </div>
+            <div class="block" id="functionsBlock">
+              <h3>Per-function findings</h3>
+              <table class="fn-table"><thead>
+                <tr><th>Function</th><th>Lines</th><th>Verdict</th><th>Score</th><th>CWE</th></tr>
+              </thead><tbody id="functions"></tbody></table>
+            </div>
+            <details class="block"><summary>Structural metrics</summary>
+              <pre id="metrics"></pre></details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ANALYTICS ────────────────────────────────────────── -->
+    <section id="analytics" class="panel">
+      <div class="cards-3">
+        <div class="card"><div class="card-head"><h2>CWE distribution</h2></div>
+          <div id="cweChart" class="chart"></div></div>
+        <div class="card"><div class="card-head"><h2>By language</h2></div>
+          <div id="langChart" class="chart"></div></div>
+        <div class="card"><div class="card-head"><h2>Data sources</h2></div>
+          <div id="sourceChart" class="chart"></div></div>
+      </div>
+      <div class="card"><div class="card-head"><h2>Recent detections</h2></div>
+        <table class="fn-table"><thead>
+          <tr><th>Time</th><th>Lang</th><th>Verdict</th><th>Score</th><th>CWE</th></tr>
+        </thead><tbody id="recent"></tbody></table>
+      </div>
+    </section>
+
+    <!-- ── MODEL & DATA ─────────────────────────────────────── -->
+    <section id="model" class="panel">
+      <div class="cards-3" id="metricTiles"></div>
+      <div class="card"><div class="card-head"><h2>Confusion matrix (test set)</h2></div>
+        <div id="confusion"></div></div>
+      <div class="card"><div class="card-head"><h2>CWE knowledge base</h2></div>
+        <div id="cweCatalog" class="catalog"></div></div>
+    </section>
+
+    <!-- ── ABOUT ────────────────────────────────────────────── -->
+    <section id="about" class="panel">
+      <div class="card about">
+        <h2>About VulnGuard</h2>
+        <p>VulnGuard is a phased implementation of the FYP proposal
+          <em>“Continuous Graph-Based Vulnerability Semantic Intelligence &amp;
+          Verified Patch Remediation Engine.”</em> It ingests real CVE fixes
+          (OSV → GitHub, CVEfixes dump), trains a multi-language vulnerability
+          detector, matches code against known vulnerabilities, and suggests
+          verified remediations.</p>
+        <h3>Pipeline</h3>
+        <div class="pipeline">
+          <div class="stage"><b>1 · Data</b><span>OSV / GitHub / CVEfixes → SQL</span></div>
+          <div class="arrow">→</div>
+          <div class="stage"><b>2 · Features</b><span>tree-sitter parse + metrics</span></div>
+          <div class="arrow">→</div>
+          <div class="stage"><b>3 · Detect</b><span>ML + rule hybrid</span></div>
+          <div class="arrow">→</div>
+          <div class="stage"><b>4 · Verify</b><span>match + sandbox gate</span></div>
+        </div>
+        <p class="muted">Heavy components from the proposal (Joern CPG, Neo4j,
+          Qdrant, GNN, Docker sandbox) sit behind clean interfaces for phase 2.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>VulnGuard · FYP prototype · <span id="apiBase"></span></footer>
+  <script src="app.js"></script>
+</body>
+</html>

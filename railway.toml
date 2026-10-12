@@ -1,0 +1,17 @@
+# ── Railway configuration for VulnGuard FastAPI ML Backend ───────────
+# Place this file in the repo root. Railway reads it automatically.
+# Service-level settings are configured in the Railway dashboard.
+#
+# Docs: https://docs.railway.app/reference/config-as-code
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "backend/Dockerfile"
+watchPatterns = ["backend/**", "requirements.txt", "frontend/**"]
+
+[deploy]
+startCommand = "/app/start.sh"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

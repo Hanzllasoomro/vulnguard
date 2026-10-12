@@ -1,0 +1,75 @@
+﻿# ── Python virtual environment ──
+.venv/
+venv/
+env/
+
+# ── Byte-compiled / caches ──
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Build / packaging artifacts ──
+build/
+dist/
+*.egg-info/
+*.egg
+
+# ── Data & trained model artifacts ──
+data/*.db
+data/models/
+*.joblib
+*.pt
+
+# ── Environment / secrets ──
+.env
+.env.production
+.env.local
+*.env
+
+# ── Logs ──
+*.log
+
+# ── Node dependencies & build outputs ──
+node_modules/
+**/node_modules/
+.vercel/
+web/client/dist/
+
+# ── Windows Binaries & Executables (Not for Linux Cloud) ──
+VulnGuard-App/
+*.exe
+*.dll
+
+# ── Redundant Express Gateway (Option B - Not needed for FastAPI) ──
+web/server/
+railway.gateway.toml
+
+# ── Desktop GUI & IDE Extensions (Not deployed to web) ──
+desktop/
+ide/
+postman/
+
+# ── Local Development / Local Orchestration ──
+nginx.conf
+docker-compose.yml
+setup.ps1
+setup.sh
+start.ps1
+start.sh
+
+# ── Microsoft Office Lock Files & Documents ──
+~$*
+*.tmp
+docs/*.docx
+docs/*.png
+
+# ── Editor / IDE ──
+.vscode/
+.idea/
+
+# ── OS Cruft ──
+.DS_Store
+Thumbs.db

@@ -1,0 +1,70 @@
+# ── .dockerignore (root level) ───────────────────────────────────────
+# Keeps Docker context small and prevents secrets from leaking into images.
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Git
+.git/
+.gitignore
+
+# Node modules (installed fresh in containers)
+**/node_modules/
+
+# Python caches
+**/__pycache__/
+**/*.py[cod]
+**/*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts
+**/*.egg-info/
+**/*.egg
+
+# Data (seeded at runtime)
+data/*.db
+data/models/
+*.joblib
+
+# Environment / secrets
+.env
+**/.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Desktop app (not deployed)
+desktop/
+
+# IDE extension (not deployed)
+ide/
+
+# Postman (not deployed)
+postman/
+
+# Docs (not needed in container)
+docs/
+
+# Build directory (legacy)
+build/
+
+# VulnGuard desktop app
+VulnGuard-App/
+
+# Scripts (local only)
+scripts/
+setup.ps1
+setup.sh
+start.ps1
+start.sh

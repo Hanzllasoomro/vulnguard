@@ -1,0 +1,182 @@
+# ══════════════════════════════════════════════════════════════════════
+# VulnGuard — CI/CD Pipeline (GitHub Actions)
+# ══════════════════════════════════════════════════════════════════════
+# Triggers: push to main, pull requests to main
+# Jobs:
+#   1. test      — Lint + pytest on the Python backend
+#   2. build     — Build Docker images, build React client
+#   3. deploy    — Deploy to Railway (backends) + Vercel (frontend)
+# ══════════════════════════════════════════════════════════════════════
+
+name: VulnGuard CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+# ── Cancel in-progress runs on the same branch ──────────────────────
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════
+  # Job 1: Test the Python backend
+  # ═══════════════════════════════════════════════════════════════════
+  test:
+    name: 🧪 Test Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e backend/
+
+      - name: Run pytest
+        run: |
+          cd backend
+          python -m pytest tests/ -v --tb=short
+        env:
+          VULNGUARD_DATABASE_URL: "sqlite:///test_vulnguard.db"
+
+      - name: Verify import & CLI help
+        run: |
+          python -m vulnguard --help
+          python -c "from vulnguard.api.main import app; print('FastAPI app imported OK')"
+
+  # ═══════════════════════════════════════════════════════════════════
+  # Job 2: Build Docker images & React client
+  # ═══════════════════════════════════════════════════════════════════
+  build:
+    name: 🏗️ Build
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── Build React client ────────────────────────────────────────
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/client/package-lock.json
+
+      - name: Build React client
+        working-directory: web/client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload React build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-build
+          path: web/client/dist/
+          retention-days: 7
+
+      # ── Validate Docker builds ────────────────────────────────────
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build FastAPI Docker image (validate)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: false
+          tags: vulnguard-fastapi:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Copy React build for gateway image
+        run: |
+          mkdir -p web/server/client/dist
+          cp -r web/client/dist/* web/server/client/dist/
+
+      - name: Build Gateway Docker image (validate)
+        uses: docker/build-push-action@v5
+        with:
+          context: web/server
+          file: web/server/Dockerfile
+          push: false
+          tags: vulnguard-gateway:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ═══════════════════════════════════════════════════════════════════
+  # Job 3: Deploy to Railway + Vercel
+  # ═══════════════════════════════════════════════════════════════════
+  deploy:
+    name: 🚀 Deploy
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── Deploy FastAPI to Railway ─────────────────────────────────
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy FastAPI to Railway
+        run: railway up --service fastapi-ml
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+      # ── Deploy Express Gateway to Railway ─────────────────────────
+      - name: Download React build
+        uses: actions/download-artifact@v4
+        with:
+          name: react-build
+          path: web/server/client/dist/
+
+      - name: Deploy Gateway to Railway
+        run: railway up --service express-gateway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+      # ── Deploy React to Vercel ────────────────────────────────────
+      - name: Install Vercel CLI
+        run: npm install -g vercel
+
+      - name: Deploy React to Vercel
+        working-directory: web/client
+        run: |
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+          vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Deployment summary
+        run: |
+          echo "╔══════════════════════════════════════════════════╗"
+          echo "║         🎉 VulnGuard Deployed Successfully!      ║"
+          echo "╠══════════════════════════════════════════════════╣"
+          echo "║  FastAPI ML:  Railway (fastapi-ml service)       ║"
+          echo "║  Gateway:     Railway (express-gateway service)   ║"
+          echo "║  Frontend:    Vercel                              ║"
+          echo "╚══════════════════════════════════════════════════╝"
