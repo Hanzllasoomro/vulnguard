@@ -44,7 +44,9 @@ VulnGuard-App/
 *.dll
 
 # ── Redundant Express Gateway (Option B - Not needed for FastAPI) ──
-web/server/
+web/server/node_modules/
+web/server/.env
+web/server/client/dist/
 railway.gateway.toml
 
 # ── Desktop GUI & IDE Extensions (Not deployed to web) ──
